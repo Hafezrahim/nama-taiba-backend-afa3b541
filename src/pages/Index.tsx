@@ -8,7 +8,6 @@ import ServicesSection from '../components/ServicesSection';
 import ProjectsSection from '../components/ProjectsSection';
 import AboutSection from '../components/AboutSection';
 import ContactForm from '../components/ContactForm';
-import OffersSection from '../components/OffersSection';
 import CertificationsSection from '../components/about/CertificationsSection';
 import PartnersSection from '../components/about/PartnersSection';
 import { Phone, MapPin } from 'lucide-react';
@@ -64,9 +63,6 @@ const Index = () => {
       <main>
         {/* Hero Section */}
         <Hero />
-        
-        {/* Offers Section - Added this section */}
-        <OffersSection />
         
         {/* Products Section */}
         <ProductsSection />
