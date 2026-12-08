@@ -1,0 +1,1 @@
+- Keep project material selection as product UUIDs on `projects.used_product_ids` and resolve only active products; this avoids a separate publicly exposed link table while preserving the existing project editor.
