@@ -1071,40 +1071,6 @@ export type Database = {
         }
         Relationships: []
       }
-      project_products: {
-        Row: {
-          created_at: string
-          product_id: string
-          project_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          product_id: string
-          project_id: string
-        }
-        Update: {
-          created_at?: string
-          product_id?: string
-          project_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "project_products_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "project_products_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       projects: {
         Row: {
           created_at: string | null
@@ -1121,6 +1087,7 @@ export type Database = {
           title_ar: string
           title_en: string
           updated_at: string | null
+          used_product_ids: string[]
         }
         ComputedFields: never
         Insert: {
@@ -1138,6 +1105,7 @@ export type Database = {
           title_ar: string
           title_en: string
           updated_at?: string | null
+          used_product_ids?: string[]
         }
         Update: {
           created_at?: string | null
@@ -1154,6 +1122,7 @@ export type Database = {
           title_ar?: string
           title_en?: string
           updated_at?: string | null
+          used_product_ids?: string[]
         }
         Relationships: []
       }
