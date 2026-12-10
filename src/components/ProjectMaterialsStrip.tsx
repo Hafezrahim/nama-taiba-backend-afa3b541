@@ -1,13 +1,5 @@
 import { useLanguage } from '@/contexts/LanguageContext';
-
-export interface ProjectMaterial {
-  id: string;
-  nameEn: string;
-  nameAr: string;
-  image: string;
-  size: string;
-  slug: string;
-}
+import type { ProjectMaterial } from '@/backend/projects';
 
 interface ProjectMaterialsStripProps {
   materials: ProjectMaterial[];
@@ -20,6 +12,7 @@ const ProjectMaterialsStrip = ({ materials, compact = false }: ProjectMaterialsS
 
   return (
     <div
+      role="group"
       aria-label={t('Materials shown in this project', 'المواد الظاهرة في هذا المشروع')}
       className={compact
         ? 'absolute inset-x-0 bottom-0 z-10 bg-background/95 px-2 py-2 text-foreground backdrop-blur-sm'

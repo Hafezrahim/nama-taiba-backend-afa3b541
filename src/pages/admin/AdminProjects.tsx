@@ -23,11 +23,21 @@ interface Project {
   description_ar?: string;
   description_en?: string;
   image?: string;
-  date?: string;
+  date?: string | null;
   location?: string;
   is_featured?: boolean;
   is_active?: boolean;
   keywords?: string;
+  is_showcase?: boolean;
+  used_product_ids?: string[];
+}
+
+interface MaterialOption {
+  id: string;
+  name_en: string;
+  name_ar: string;
+  image: string | null;
+  size: string | null;
 }
 
 const SUGGESTED_KEYWORDS = [
@@ -48,6 +58,7 @@ const SUGGESTED_KEYWORDS = [
 export default function AdminProjects() {
   const { t, isRTL } = useLanguage();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [materialOptions, setMaterialOptions] = useState<MaterialOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -57,11 +68,15 @@ export default function AdminProjects() {
   const [pageSize, setPageSize] = useState(10);
   const [formData, setFormData] = useState<Partial<Project>>({
     title_ar: '', title_en: '', description_ar: '', description_en: '',
-    image: '', date: new Date().toISOString().split('T')[0],
-    location: '', is_featured: false, is_active: true, keywords: ''
+    image: '', date: '',
+    location: '', is_featured: false, is_active: true, is_showcase: false,
+    used_product_ids: [], keywords: ''
   });
 
-  useEffect(() => { fetchProjects(); }, []);
+  useEffect(() => {
+    fetchProjects();
+    fetchMaterialOptions();
+  }, []);
 
   useEffect(() => { setCurrentPage(1); }, [searchTerm, pageSize]);
 
@@ -77,6 +92,21 @@ export default function AdminProjects() {
     }
   };
 
+  const fetchMaterialOptions = async () => {
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, name_en, name_ar, image, size')
+      .eq('is_active', true)
+      .eq('in_stock', true)
+      .order('name_en');
+
+    if (error) {
+      toast.error(t('Failed to load available products', 'تعذر تحميل المنتجات المتاحة'));
+      return;
+    }
+    setMaterialOptions(data || []);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -87,9 +117,11 @@ export default function AdminProjects() {
       const dataToSave = {
         title_ar: formData.title_ar, title_en: formData.title_en,
         description_ar: formData.description_ar, description_en: formData.description_en,
-        image: formData.image, date: formData.date, location: formData.location,
+        image: formData.image, date: formData.date || null, location: formData.location,
         is_featured: formData.is_featured,
         is_active: formData.is_active !== undefined ? formData.is_active : true,
+        is_showcase: formData.is_showcase === true,
+        used_product_ids: formData.used_product_ids || [],
         keywords: formData.keywords
       };
       
@@ -191,8 +223,9 @@ export default function AdminProjects() {
   const resetForm = () => {
     setFormData({
       title_ar: '', title_en: '', description_ar: '', description_en: '',
-      image: '', date: new Date().toISOString().split('T')[0],
-      location: '', is_featured: false, is_active: true, keywords: ''
+      image: '', date: '',
+      location: '', is_featured: false, is_active: true, is_showcase: false,
+      used_product_ids: [], keywords: ''
     });
   };
 
@@ -205,7 +238,11 @@ export default function AdminProjects() {
 
   const openEditDialog = (project: Project) => {
     setEditingProject(project);
-    setFormData(project);
+    setFormData({
+      ...project,
+      date: project.date || '',
+      used_product_ids: project.used_product_ids || [],
+    });
     setIsDialogOpen(true);
   };
 
@@ -282,7 +319,41 @@ export default function AdminProjects() {
                   </div>
                   <div>
                     <Label>{t('Date', 'التاريخ')}</Label>
-                    <Input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
+                    <Input type="date" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
+                  </div>
+                </div>
+                <div>
+                  <Label>{t('Products used in this project', 'المنتجات المستخدمة في المشروع')}</Label>
+                  <div className="mt-2 max-h-56 overflow-y-auto rounded-sm border border-border">
+                    {materialOptions.length === 0 ? (
+                      <p className="p-3 text-sm text-muted-foreground">
+                        {t('No active in-stock products available.', 'لا توجد منتجات نشطة ومتوفرة حالياً.')}
+                      </p>
+                    ) : materialOptions.map((material) => {
+                      const selected = formData.used_product_ids || [];
+                      const inputId = `project-material-${material.id}`;
+                      return (
+                        <div key={material.id} className="flex items-center gap-3 border-b border-border p-2 last:border-b-0">
+                          <Checkbox
+                            id={inputId}
+                            checked={selected.includes(material.id)}
+                            onCheckedChange={(checked) => {
+                              const next = new Set(selected);
+                              if (checked) next.add(material.id);
+                              else next.delete(material.id);
+                              setFormData({ ...formData, used_product_ids: Array.from(next) });
+                            }}
+                          />
+                          {material.image && (
+                            <img src={material.image} alt="" className="h-10 w-10 shrink-0 rounded-sm border border-border object-cover" />
+                          )}
+                          <Label htmlFor={inputId} className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3">
+                            <span className="truncate">{isRTL ? material.name_ar : material.name_en}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">{material.size}</span>
+                          </Label>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
                 <div>
@@ -369,6 +440,10 @@ export default function AdminProjects() {
                   <div className="flex items-center space-x-2">
                     <Switch checked={formData.is_featured} onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })} />
                     <Label>{t('Featured Project', 'مشروع مميز')}</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch checked={formData.is_showcase || false} onCheckedChange={(checked) => setFormData({ ...formData, is_showcase: checked })} />
+                    <Label>{t('Illustrative example', 'نموذج توضيحي')}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Switch checked={formData.is_active} onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })} />
@@ -469,6 +544,7 @@ export default function AdminProjects() {
                         <Badge variant="destructive">{t('Inactive', 'غير نشط')}</Badge>
                       )}
                       {project.is_featured && <Badge variant="secondary">{t('Featured', 'مميز')}</Badge>}
+                      {project.is_showcase && <Badge variant="outline">{t('Illustrative', 'توضيحي')}</Badge>}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">

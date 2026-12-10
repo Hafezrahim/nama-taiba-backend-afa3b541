@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from './ui/badge';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './ui/carousel';
+import ProjectMaterialsStrip from './ProjectMaterialsStrip';
 
 const ProjectsSection = () => {
   const { t, language } = useLanguage();
@@ -43,13 +44,9 @@ const ProjectsSection = () => {
     }
   };
 
-  const getYearColor = (year: string): string => {
-    if (!year) return "bg-gray-500";
-    const yearNum = parseInt(year);
-    const colors = ["bg-blue-500", "bg-green-500", "bg-purple-500", "bg-amber-500", "bg-cyan-500", "bg-pink-500"];
-    if (yearNum <= 2020) return colors[0];
-    if (yearNum >= 2025) return colors[5];
-    return colors[yearNum - 2020];
+  const projectSlug = (project: Project) => {
+    const title = language === 'en' ? project.titleEn : project.titleAr;
+    return title.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
   };
 
   if (loading) {
@@ -84,33 +81,35 @@ const ProjectsSection = () => {
   }
 
   const ProjectCard = ({ project }: { project: Project }) => (
-    <Card className="overflow-hidden card-hover h-full">
-      <div className="h-64 overflow-hidden relative">
-        <img
-          src={project.image || "https://placehold.co/600x400?text=Project"}
-          alt={language === 'en' ? project.titleEn : project.titleAr}
-          className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-        />
-        {project.date && extractYear(project.date) && (
-          <div className="absolute bottom-2 right-2">
-            <Badge className={`${getYearColor(extractYear(project.date))} text-white px-3 py-1 text-sm font-semibold`}>
-              {extractYear(project.date)}
-            </Badge>
-          </div>
-        )}
-      </div>
-      <CardContent className="p-5">
-        <h3 className="text-xl font-bold mb-2">
-          {language === 'en' ? project.titleEn : project.titleAr}
-        </h3>
-        <p className="text-gray-600 mb-4 line-clamp-2 leading-relaxed md:leading-[1.8] text-sm md:text-base">
-          {language === 'en' ? project.descriptionEn : project.descriptionAr}
-        </p>
-        <div className="flex items-center text-sm text-gray-500">
-          <span>{project.location}</span>
+    <Link to={`/projects/${projectSlug(project)}`} className="block h-full">
+      <Card className="overflow-hidden card-hover h-full">
+        <div className="relative h-64 overflow-hidden">
+          <img
+            src={project.image || '/project-showcases/madinah-residential.jpg'}
+            alt={language === 'en' ? project.titleEn : project.titleAr}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+          />
+          {project.isShowcase && (
+            <div className={`absolute top-2 ${language === 'ar' ? 'right-2' : 'left-2'}`}>
+              <Badge variant="secondary">{t('Illustrative example', 'نموذج توضيحي')}</Badge>
+            </div>
+          )}
+          {project.usedProducts.length > 0 && (
+            <ProjectMaterialsStrip materials={project.usedProducts} compact />
+          )}
         </div>
-      </CardContent>
-    </Card>
+        <CardContent className="p-5">
+          <h3 className="mb-2 text-xl font-bold">
+            {language === 'en' ? project.titleEn : project.titleAr}
+          </h3>
+          <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground md:text-base md:leading-[1.8]">
+            {language === 'en' ? project.descriptionEn : project.descriptionAr}
+          </p>
+          <div className="text-sm text-muted-foreground">{project.location}</div>
+        </CardContent>
+      </Card>
+    </Link>
   );
 
   return (

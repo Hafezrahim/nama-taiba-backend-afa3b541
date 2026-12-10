@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '@/components/SEO';
+import ProjectMaterialsStrip from '@/components/ProjectMaterialsStrip';
 
 const Projects = () => {
   const { t, language, isRTL } = useLanguage();
@@ -30,44 +31,7 @@ const Projects = () => {
     loadProjects();
   }, [t]);
 
-  // Function to extract year from date string
-  const extractYear = (dateStr: string): string => {
-    if (!dateStr || dateStr === "") return "";
-    
-    try {
-      const date = new Date(dateStr);
-      // Check if the date is valid
-      if (isNaN(date.getTime())) return "";
-      
-      return date.getFullYear().toString();
-    } catch (e) {
-      console.error("Date parsing error:", e);
-      return "";
-    }
-  };
-
-  // Get color based on year
-  const getYearColor = (year: string): string => {
-    if (!year) return "bg-gray-500";
-    
-    const yearNum = parseInt(year);
-    const colors = [
-      "bg-blue-500", // 2020 or before
-      "bg-green-500", // 2021
-      "bg-purple-500", // 2022
-      "bg-amber-500", // 2023
-      "bg-cyan-500", // 2024
-      "bg-pink-500", // 2025 or after
-    ];
-    
-    if (yearNum <= 2020) return colors[0];
-    if (yearNum >= 2025) return colors[5];
-    
-    // 2021-2024 map to indices 1-4
-    return colors[yearNum - 2020];
-  };
-
-  // Generate slug from project title
+  // Generate slug from either language so detail links remain stable when language changes.
   const generateSlug = (project: Project): string => {
     const title = language === 'en' ? project.titleEn : project.titleAr;
     return title.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
@@ -79,8 +43,8 @@ const Projects = () => {
         url="/projects"
         titleEn="Our Projects - Nama Taiba Factory"
         titleAr="مشاريعنا - مصنع نما طيبة"
-        descriptionEn="View our portfolio of completed building projects across Saudi Arabia. See our work in residential, commercial, and infrastructure construction."
-        descriptionAr="شاهد مشاريعنا المكتملة في جميع أنحاء المملكة العربية السعودية. شاهد أعمالنا في البناء السكني والتجاري والبنية التحتية."
+        descriptionEn="Explore illustrative Saudi construction showcases and the Nama Taiba block products selected for each example."
+        descriptionAr="استكشف نماذج توضيحية لمشاريع البناء في السعودية ومنتجات البلك المختارة لكل نموذج."
         keywords="projects, portfolio, construction, buildings, مشاريع, محفظة, بناء, مباني"
       />
       <Header />
@@ -112,22 +76,25 @@ const Projects = () => {
                   className="block"
                 >
                   <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
-                    <div className="h-64 overflow-hidden relative">
+                    <div className="relative h-64 overflow-hidden">
                       <img
-                        src={project.image || "https://images.unsplash.com/photo-1486718448742-163732cd1544"}
+                        src={project.image || '/project-showcases/madinah-residential.jpg'}
                         alt={language === 'en' ? project.titleEn : project.titleAr}
-                        className="w-full h-full object-cover transition-transform hover:scale-105"
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform hover:scale-105"
                       />
-                      
-                      {/* Year Badge */}
-                      {project.date && extractYear(project.date) && (
-                        <div className="absolute bottom-2 right-2">
-                          <Badge 
-                            className={`${getYearColor(extractYear(project.date))} text-white px-3 py-1 text-sm font-semibold`}
-                          >
-                            {extractYear(project.date)}
-                          </Badge>
+                      {project.isShowcase && (
+                        <div className={`absolute top-2 ${language === 'ar' ? 'right-2' : 'left-2'}`}>
+                          <Badge variant="secondary">{t('Illustrative example', 'نموذج توضيحي')}</Badge>
                         </div>
+                      )}
+                      {project.date && !project.isShowcase && (
+                        <div className="absolute top-2 right-2">
+                          <Badge variant="secondary">{new Date(project.date).getFullYear()}</Badge>
+                        </div>
+                      )}
+                      {project.usedProducts.length > 0 && (
+                        <ProjectMaterialsStrip materials={project.usedProducts} compact />
                       )}
                     </div>
                     <CardContent className="p-6">

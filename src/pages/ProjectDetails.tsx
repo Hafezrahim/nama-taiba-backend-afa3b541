@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getProjects, Project } from '../services/sheetsService';
+import { getProjects, Project } from '@/backend/projects';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, MapPin, Calendar, Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+const slugify = (value: string): string => value
+  .toLowerCase()
+  .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')
+  .replace(/^-|-$/g, '');
 
 const ProjectDetails = () => {
   const { projectSlug } = useParams<{ projectSlug: string }>();
@@ -22,10 +29,8 @@ const ProjectDetails = () => {
         setLoading(true);
         const projects = await getProjects();
         
-        const foundProject = projects.find(p => {
-          const slugEn = p.titleEn.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-          const slugAr = p.titleAr.replace(/\s+/g, '-');
-          return slugEn === projectSlug || slugAr === projectSlug;
+        const foundProject = projects.find((candidate) => {
+          return slugify(candidate.titleEn) === projectSlug || slugify(candidate.titleAr) === projectSlug;
         });
         
         if (foundProject) {
@@ -158,10 +163,10 @@ const ProjectDetails = () => {
                 alt={title}
                 className="w-full h-full object-cover"
               />
-              {project.date && extractYear(project.date) && (
-                <div className="absolute top-4 right-4">
-                  <Badge className="bg-nama-purple text-white px-4 py-2 text-lg">
-                    {extractYear(project.date)}
+              {project.isShowcase && (
+                <div className={`absolute top-4 ${language === 'ar' ? 'right-4' : 'left-4'}`}>
+                  <Badge variant="secondary" className="px-4 py-2 text-sm">
+                    {t('Illustrative example', 'نموذج توضيحي')}
                   </Badge>
                 </div>
               )}
@@ -184,7 +189,7 @@ const ProjectDetails = () => {
                   </div>
                 )}
 
-                {project.date && (
+                {project.date && !project.isShowcase && (
                   <div className="flex items-center gap-3 text-gray-700">
                     <Calendar className="w-5 h-5 text-nama-orange" />
                     <div>
@@ -207,6 +212,51 @@ const ProjectDetails = () => {
               </div>
             </div>
           </div>
+
+          {project.isShowcase && (
+            <p className="mb-8 rounded-sm border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+              {t(
+                'Illustrative material-use example; this is not a verified client project.',
+                'مثال توضيحي لاستخدام المواد، وليس مشروعاً موثقاً لعميل.'
+              )}
+            </p>
+          )}
+
+          {project.usedProducts.length > 0 && (
+            <section className="mb-10" aria-labelledby="project-materials-title">
+              <div className="mb-5">
+                <h2 id="project-materials-title" className="text-2xl font-bold">
+                  {t('Materials used in this example', 'المواد المستخدمة في هذا النموذج')}
+                </h2>
+                <p className="mt-2 text-muted-foreground">
+                  {t('Selected products from the Nama Taiba catalog.', 'منتجات مختارة من كتالوج نما طيبة.')}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {project.usedProducts.map((material) => (
+                  <Link key={material.id} to={`/products/${material.slug}`} className="block h-full">
+                    <Card className="h-full overflow-hidden transition-shadow hover:shadow-md">
+                      <img
+                        src={material.image}
+                        alt={language === 'en' ? material.nameEn : material.nameAr}
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <CardContent className="space-y-2 p-4">
+                        <h3 className="font-semibold">
+                          {language === 'en' ? material.nameEn : material.nameAr}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">{material.size}</p>
+                        <span className="text-sm font-medium text-primary">
+                          {t('View product', 'عرض المنتج')}
+                        </span>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Call to Action */}
           <div className="bg-white rounded-lg shadow-lg p-8 text-center">
